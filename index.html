@@ -129,7 +129,7 @@ canvas{display:block;width:100%;height:auto;border:1px solid var(--border);borde
       <span>move / start / retry</span>
     </div>
     <div class="krow" id="touchHint" style="display:none">
-      <span style="font-size:16px">&#9664;&#9654;</span>
+      <!-- <span style="font-size:16px">&#9664;&#9654;</span> -->
       <span>tap left / right to move</span>
     </div>
     <div class="krow" id="bombHint" style="color:rgba(0,255,136,.4);font-size:9px;margin-top:2px">
@@ -168,9 +168,9 @@ canvas{display:block;width:100%;height:auto;border:1px solid var(--border);borde
   <div class="game-wrapper">
     <canvas id="game" width="560" height="620"></canvas>
     <div class="status-bar">
-      <div class="ss sl hidden" id="shieldSlot">&#9632; SHIELD</div>
-      <div class="ss hidden" id="spikesSlot" style="color:#ffffff;text-shadow:0 0 8px #fff">&#9670; SPIKES ARMED</div>
-      <div class="ss sr hidden" id="bombSlot">&#128163; BOMB READY</div>
+      <div class="ss sl hidden" id="shieldSlot" style="color: #ffd700">Ⓢ SHIELD</div>
+      <div class="ss hidden" id="spikesSlot" style="color:#ffffff;text-shadow:0 0 8px #fff">✴︎ SPIKES ARMED</div>
+      <div class="ss sr hidden" id="bombSlot" style="color: #ff4400;">&#128163; BOMB READY</div>
     </div>
   </div>
 </div>
@@ -178,10 +178,14 @@ canvas{display:block;width:100%;height:auto;border:1px solid var(--border);borde
 </div>
 
 <!-- mobile bomb button (draggable, only shown when armed) -->
-<button id="bombBtn" title="Tap to use bomb — drag to move">
-  <span style="font-size:9px;opacity:.6;letter-spacing:0;color:#ffaa88">⬆</span>
-  <span style="display:flex;align-items:center;gap:2px"><span style="font-size:9px;opacity:.6;color:#ffaa88">⬅</span><span>💣</span><span style="font-size:9px;opacity:.6;color:#ffaa88">➡</span></span>
-  <span style="font-size:9px;opacity:.6;letter-spacing:0;color:#ffaa88">⬇</span>
+<button id="bombBtn" title="Tap to use bomb — drag to move" style="display: none;">
+  <span style="font-size:9px;opacity:.6;color:#ffaa88;display:inline-block;transform:rotate(-90deg)">ᐳ</span>
+  <span style="font-size:9px;opacity:.6;color:#ffaa88;display:inline-block;">
+    <span style="font-size:9px;opacity:.6;color:#ffaa88;display:inline-block;transform:rotate(180deg)">ᐳ</span>
+    <span style="font-size:9px;opacity:.6;color:#ffaa88;display:inline-block;">💣</span>
+    <span style="font-size:9px;opacity:.6;color:#ffaa88">ᐳ</span>
+  </span>
+<span style="font-size:9px;opacity:.6;color:#ffaa88;display:inline-block;transform:rotate(90deg)">ᐳ</span>
 </button>
 <!-- fullscreen toggle -->
 <button id="fsBtn" title="Fullscreen">⛶</button>
@@ -288,7 +292,7 @@ function drawStars(){
   stars.forEach(function(s){
     var y=(s.y+starScroll*s.speed)%H;
     ctx.beginPath();ctx.arc(s.x,y,s.r,0,Math.PI*2);
-    ctx.fillStyle='rgba(0,255,136,'+s.alpha+')';ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,'+s.alpha+')';ctx.fill();
   });
 }
 
@@ -304,7 +308,7 @@ initPlane();obstacles=[];bullets=[];particles=[];floaters=[];pickups=[];
 // ── BOMB BTN state ──
 function updateBombBtn(){
   var btn=document.getElementById('bombBtn');
-  if(hasBomb){btn.style.display='flex';}
+  if(hasBomb && isTouch){btn.style.display='flex';}
   else{btn.style.display='none';}
 }
 
@@ -399,7 +403,9 @@ function useBomb(){
   updateBombBtn();
   sfxBombUse();
   obstacles.forEach(function(o){spawnExplosion(o.x,o.y,8);});
-  bullets=[];obstacles=[];pickups=[];
+  bullets=[];
+  obstacles=[];
+  pickups=[];
   addFloater(W/2,H/2-40,'💥 BOMB!','#ff4400');
 }
 
@@ -442,10 +448,11 @@ function updateFloaters(){
 }
 
 // ── DRAW PLANE ──
-var WING_L={lx:-28,ly:4},WING_R={lx:28,ly:4};
-var KILL_RADIUS=5;
-var BODY_RADIUS=14;
-var NOSE_OY=-8;
+var WING_L={lx:-25,ly:6};
+var WING_R={lx:25,ly:6};
+var KILL_RADIUS=3;
+var BODY_RADIUS=18;
+var NOSE_OY=-6;
 
 var thrP=0;
 function drawPlane(x,y){
@@ -671,11 +678,11 @@ function killUFO(o,fromSpike){
   }
   var bonus=0,label='',color='#ffd700';
   if(fromSpike){
-    if(o.type==='elite'){bonus=500;label='⚡ IMPALED +500';color='#ff88ff';}
-    else if(o.type==='mother'){bonus=200;label='⚡ IMPALED +200';color='#88ddff';}
-    else if(o.type==='kamikaze'){bonus=350;label='⚡ IMPALED +350';color='#ff6600';}
-    else if(o.type==='zigzag'){bonus=150;label='⚡ IMPALED +150';color='#ff9944';}
-    else{bonus=100;label='⚡ IMPALED +100';color='#ffffff';}
+    if(o.type==='elite'){bonus=500;label='⚡ SPIKED +500';color='#ff88ff';}
+    else if(o.type==='mother'){bonus=200;label='⚡ SPIKED +200';color='#88ddff';}
+    else if(o.type==='kamikaze'){bonus=350;label='⚡ SPIKED +350';color='#ff6600';}
+    else if(o.type==='zigzag'){bonus=150;label='⚡ SPIKED +150';color='#ff9944';}
+    else{bonus=100;label='⚡ SPIKED +100';color='#ffffff';}
   }
   if(bonus>0){score+=bonus;addFloater(o.x,o.y-20,label,color);}
   return true;
