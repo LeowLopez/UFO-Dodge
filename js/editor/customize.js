@@ -1,48 +1,82 @@
-/* Plane editor: live preview drawn with the same painters the game uses. */
+/*
+ * Ship editor. Every change is applied to the preview and saved for the player
+ * right away; the game picks it up the next time it is shown.
+ */
 
 import { readShipConfig } from '../core/ship-config.js';
+import { configFromParams, NUMBER_LIMITS, paramsFromConfig, parseSavedShip, sameParams } from '../core/ship-params.js';
+import { readSavedShip, saveShip } from '../platform/ship-store.js';
 import { FLAME_FRAMES, paintBody, paintFlame, paintSpikes } from '../render/sprites.js';
-import { configFromParams, generateConfigFile, paramsFromConfig } from './config-file.js';
+
+const CONFIRM_MS = 3000;
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('previewCanvas');
 const ctx = canvas.getContext('2d');
-const output = $('codeOut');
-const controls = [...document.querySelectorAll('[data-param], #showSpikes, #showHit')];
+const status = $('saveStatus');
+const restoreButton = $('restoreBtn');
+const controls = [...document.querySelectorAll('[data-param]')];
+const views = { spikes: $('showSpikes'), hitbox: $('showHit') };
 
+const defaults = paramsFromConfig(globalThis);
+let params;
+let ship;
 let zoom = 8;
 let offset = { x: 0, y: 0 };
 let drag = null;
 let frame = 0;
+let confirmTimer = 0;
 
-/* Start from the ship currently in plane-config.js, not from factory defaults. */
-const initial = paramsFromConfig(globalThis);
-for (const control of controls) {
-    if (control.id in initial) control.value = initial[control.id];
+function fill(values) {
+    for (const control of controls) control.value = values[control.id];
 }
 
-function readParams() {
-    const params = {};
-    for (const control of controls) {
-        if (control.type === 'checkbox') params[control.id] = control.checked;
-        else if (control.type === 'range') params[control.id] = Number(control.value);
-        else params[control.id] = control.value;
-    }
-    return params;
+function readControls() {
+    const values = { ...defaults };
+    for (const control of controls) values[control.id] = control.type === 'range' ? Number(control.value) : control.value;
+    return values;
 }
-
-let params;
-let ship;
 
 function refresh() {
-    params = readParams();
+    params = readControls();
     ship = readShipConfig(configFromParams(params));
-    output.value = generateConfigFile(params);
     for (const control of controls) {
         const label = $(`${control.id}_v`);
         if (label) label.textContent = control.value;
     }
+    restoreButton.disabled = sameParams(params, defaults);
 }
+
+function report(saved, message) {
+    status.textContent = saved ? message : '⚠ Este navegador não deixou salvar a nave.';
+    status.classList.toggle('failed', !saved);
+}
+
+function applyChange() {
+    disarmRestore();
+    refresh();
+    report(saveShip(params, defaults), '✓ Salvo. Já vale no jogo.');
+}
+
+function disarmRestore() {
+    clearTimeout(confirmTimer);
+    delete restoreButton.dataset.armed;
+    restoreButton.textContent = 'RESTAURAR NAVE ORIGINAL';
+}
+
+/* Two taps, so a stray thumb cannot throw away someone's design. */
+restoreButton.addEventListener('click', () => {
+    if (!restoreButton.dataset.armed) {
+        restoreButton.dataset.armed = 'true';
+        restoreButton.textContent = 'TOQUE DE NOVO PARA CONFIRMAR';
+        confirmTimer = setTimeout(disarmRestore, CONFIRM_MS);
+        return;
+    }
+    disarmRestore();
+    fill(defaults);
+    refresh();
+    report(saveShip(params, defaults), '✓ Nave original restaurada.');
+});
 
 function circle(x, y, radius, style) {
     ctx.beginPath();
@@ -64,13 +98,6 @@ function drawGrid(originX, originY) {
         ctx.lineTo(width, y);
     }
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(0,255,136,.2)';
-    ctx.beginPath();
-    ctx.moveTo(originX, 0);
-    ctx.lineTo(originX, height);
-    ctx.moveTo(0, originY);
-    ctx.lineTo(width, originY);
-    ctx.stroke();
 }
 
 function drawHitboxes() {
@@ -81,7 +108,7 @@ function drawHitboxes() {
     circle(params.hitCX, params.hitCY, params.hitR, 'stroke');
     ctx.fillStyle = '#ff4444';
     circle(params.hitCX, params.hitCY, 0.25, 'fill');
-    if (params.showSpikes) {
+    if (views.spikes.checked) {
         ctx.strokeStyle = 'rgba(255,120,0,.9)';
         ctx.fillStyle = 'rgba(255,140,0,.9)';
         for (const side of [1, -1]) {
@@ -98,8 +125,6 @@ function render() {
     const { width, height } = canvas;
     const originX = width / 2;
     const originY = Math.round(height * 0.55);
-    const centerX = originX + offset.x * zoom;
-    const centerY = originY + offset.y * zoom;
     const glow = (blur) => blur * zoom * 0.5;
 
     ctx.fillStyle = '#000e08';
@@ -107,12 +132,12 @@ function render() {
     drawGrid(originX, originY);
 
     ctx.save();
-    ctx.translate(centerX, centerY);
+    ctx.translate(originX + offset.x * zoom, originY + offset.y * zoom);
     ctx.scale(zoom, zoom);
     ctx.save();
-    paintBody(ctx, glow, ship, params.showSpikes);
+    paintBody(ctx, glow, ship, views.spikes.checked);
     ctx.restore();
-    if (params.showSpikes) {
+    if (views.spikes.checked) {
         ctx.save();
         paintSpikes(ctx, glow, ship);
         ctx.restore();
@@ -120,20 +145,8 @@ function render() {
     ctx.save();
     paintFlame(ctx, glow, ship, Math.floor(frame / 2) % FLAME_FRAMES);
     ctx.restore();
-    if (params.showHit) drawHitboxes();
-    ctx.fillStyle = 'rgba(255,200,0,.85)';
-    for (const [x, y] of ship.body) circle(x, y, 0.22, 'fill');
+    if (views.hitbox.checked) drawHitboxes();
     ctx.restore();
-
-    ctx.font = 'bold 10px monospace';
-    ctx.fillStyle = 'rgba(255,200,0,.6)';
-    for (const [x, y] of ship.body) {
-        ctx.textAlign = x >= 0 ? 'left' : 'right';
-        ctx.fillText(`(${x},${y})`, centerX + x * zoom + (x >= 0 ? 5 : -5), centerY + y * zoom - 5);
-    }
-    ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(0,255,136,.45)';
-    ctx.fillText(`zoom ${zoom}×`, 8, height - 8);
 }
 
 function setZoom(value) {
@@ -159,37 +172,13 @@ canvas.addEventListener('pointermove', (event) => {
     drag = { x: event.clientX, y: event.clientY };
 });
 for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { drag = null; });
-canvas.addEventListener('dblclick', () => { offset = { x: 0, y: 0 }; });
 $('centerBtn').addEventListener('click', () => { offset = { x: 0, y: 0 }; });
 
-function flash(button, message) {
-    const original = button.dataset.label ||= button.textContent;
-    button.textContent = message;
-    setTimeout(() => { button.textContent = original; }, 2000);
+for (const control of controls) {
+    if (control.type === 'range') [control.min, control.max] = NUMBER_LIMITS[control.id];
+    control.addEventListener('input', applyChange);
 }
 
-$('copyBtn').addEventListener('click', async (event) => {
-    const button = event.currentTarget;
-    try {
-        await navigator.clipboard.writeText(output.value);
-        flash(button, '✓ COPIADO!');
-    } catch {
-        output.select();
-        flash(button, 'SELECIONADO');
-    }
-});
-
-$('dlBtn').addEventListener('click', (event) => {
-    const url = URL.createObjectURL(new Blob([output.value], { type: 'text/javascript' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'plane-config.js';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    flash(event.currentTarget, '✓ SALVO!');
-});
-
-for (const control of controls) control.addEventListener('input', refresh);
-
+fill(parseSavedShip(readSavedShip(), defaults) || defaults);
 refresh();
 render();

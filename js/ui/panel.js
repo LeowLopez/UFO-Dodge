@@ -4,7 +4,7 @@
  */
 
 export function createPanel({ guide, sidebar, dialog, openButton, onOpen }) {
-    // Same query as the sidebar rules in styles.css.
+    // Same query as the sidebar rules in game.css.
     const wide = matchMedia('(min-width: 900px) and (min-height: 540px)');
     const dialogBody = dialog.querySelector('.menu-body');
 

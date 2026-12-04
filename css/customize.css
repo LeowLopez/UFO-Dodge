@@ -1,4 +1,4 @@
-/* Plane editor — mobile first: preview on top, controls scroll below. */
+/* Ship editor — mobile first: preview on top, controls scroll below. */
 
 *,
 *::before,
@@ -57,8 +57,7 @@ body {
   cursor: grabbing;
 }
 
-.zoom-bar,
-.buttons {
+.zoom-bar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -111,15 +110,7 @@ header {
   align-items: center;
 }
 
-header a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--green);
-}
-
-h1,
-h2 {
+h1 {
   font-family: 'Orbitron', monospace;
   font-size: 12px;
   font-weight: 400;
@@ -169,7 +160,7 @@ input {
 }
 
 label input[type='range'] {
-  max-width: 55%;
+  flex: 0 0 50%;
 }
 
 input[type='color'],
@@ -205,27 +196,56 @@ output {
   color: var(--green);
 }
 
-.export {
+.status {
+  min-height: 17px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--green);
+}
+
+.status.failed {
+  color: #ffb347;
+}
+
+.play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--green);
+  border-radius: 8px;
+  color: var(--bg);
+  font-family: 'Orbitron', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-decoration: none;
+}
+
+.actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding: 6px 0 4px;
 }
 
-textarea {
-  width: 100%;
-  height: 180px;
-  padding: 8px;
-  background: rgba(0, 255, 136, .03);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: #aaff99;
-  font-family: monospace;
-  font-size: 11px;
-  resize: vertical;
+.actions .play {
+  flex: none;
 }
 
-.buttons button {
-  flex: 1;
+#restoreBtn {
+  flex: none;
+}
+
+#restoreBtn[data-armed] {
+  border-color: #ff6b6b;
+  color: #ff6b6b;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: default;
 }
 
 @media (min-width: 860px) {

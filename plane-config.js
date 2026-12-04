@@ -1,5 +1,5 @@
-// plane-config.js — Plane Editor v4
-// Gerado automaticamente — não editar manualmente.
+// plane-config.js — a nave original (padrão do jogo).
+// Quem joga personaliza uma cópia no editor, salva no próprio navegador.
 
 // ── HITBOX ──
 var BODY_RADIUS = 18;

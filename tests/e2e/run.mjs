@@ -239,18 +239,67 @@ await check('pwa: manifest, service worker and offline play', PHONE, async ({ pa
     await wait(page, 300);
     assert.equal(await state(page, 's.phase'), 'playing');
     await page.goto(`${base}plane_editor.html`);
-    assert.ok((await page.inputValue('#codeOut')).includes('PLANE_POLYGON'));
+    assert.equal(await page.inputValue('#noseH'), '30');
     assert.deepEqual(errors, []);
 });
+
+/* Moves a control the way a finger would: new value plus an input event. */
+const adjust = (page, id, value) => page.evaluate(([id, value]) => {
+    const control = document.getElementById(id);
+    control.value = value;
+    control.dispatchEvent(new Event('input', { bubbles: true }));
+}, [id, value]);
+
+const savedShip = (page) => page.evaluate(() => localStorage.getItem('ufoDodgeShip'));
+const shipInGame = (page) => page.evaluate(() => window.ufoDebug.ship);
 
 await check('editor: opens with the current ship and works on a phone', PHONE, async ({ page }) => {
     await wait(page, 300);
     assert.equal(await page.inputValue('#spikeRot'), '-90');
     assert.equal(await page.inputValue('#spikeH'), '8');
-    assert.ok((await page.inputValue('#codeOut')).includes('var SPIKE_ROT = -1.57080;'));
+    assert.equal(await savedShip(page), null, 'opening the editor saves nothing');
+    assert.equal(await page.locator('textarea, [download], #dlBtn, #copyBtn').count(), 0, 'nothing to download');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (shots) await page.screenshot({ path: `${shots}/editor.png` });
 }, 'plane_editor.html');
+
+await check('editor: changes are saved, flown in the game and can be restored', PHONE, async ({ page }) => {
+    await adjust(page, 'noseH', '40');
+    await adjust(page, 'colOff', '#ff0000');
+    assert.match(await page.textContent('#saveStatus'), /Salvo/);
+
+    await page.reload();
+    assert.equal(await page.inputValue('#noseH'), '40', 'survives a reload');
+
+    await page.goto(`${base}index.html?debug`);
+    await page.waitForFunction(() => window.ufoDebug);
+    let ship = await shipInGame(page);
+    assert.equal(ship.body[0][1], -40);
+    assert.equal(ship.colorUnarmed, '#ff0000');
+
+    await page.tap('#menuBtn');
+    await page.tap('#menu a[href="plane_editor.html"]');
+    await page.waitForSelector('#restoreBtn');
+    await page.locator('#restoreBtn').tap();
+    assert.notEqual(await savedShip(page), null, 'one tap only asks');
+    await page.locator('#restoreBtn').tap();
+    assert.equal(await savedShip(page), null);
+    assert.equal(await page.inputValue('#noseH'), '30');
+
+    await page.locator('.actions a.play').tap();
+    await page.waitForURL(/index\.html$/);
+    await page.goto(`${base}index.html?debug`);
+    await page.waitForFunction(() => window.ufoDebug);
+    ship = await shipInGame(page);
+    assert.equal(ship.body[0][1], -30);
+}, 'plane_editor.html');
+
+await check('a damaged saved ship falls back to the default', PHONE, async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('ufoDodgeShip', '{broken'));
+    await page.reload();
+    await page.waitForFunction(() => window.ufoDebug);
+    assert.equal((await shipInGame(page)).body[0][1], -30);
+});
 
 await browser.close();
 server.close();
