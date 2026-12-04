@@ -4,9 +4,11 @@ import { WIDTH } from './core/constants.js';
 import { createGame, logicalHeight } from './core/game.js';
 import { createStepper } from './core/loop.js';
 import { readShipConfig } from './core/ship-config.js';
+import { resolveShipConfig } from './core/ship-params.js';
 import { createAudio } from './platform/audio.js';
 import { createWakeLock, fullscreenSupported, isFullscreen, isStandalone, isTouchDevice, toggleFullscreen, vibrate } from './platform/device.js';
 import { registerServiceWorker, setupInstall } from './platform/pwa.js';
+import { readSavedShip } from './platform/ship-store.js';
 import { KEYS, readNumber, write } from './platform/storage.js';
 import { createRenderer } from './render/renderer.js';
 import { createBombButton } from './ui/bomb-button.js';
@@ -27,7 +29,8 @@ const installChip = $('installChip');
 const fullscreenButton = $('fsBtn');
 const updateBar = $('updateBar');
 
-const ship = readShipConfig();
+const savedShip = readSavedShip();
+const ship = readShipConfig(resolveShipConfig(globalThis, savedShip));
 const touchScreen = isTouchDevice();
 const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -158,12 +161,22 @@ document.addEventListener('fullscreenchange', () => {
 setupInstall({ buttons: [$('installBtn'), installChip], appleHint: $('appleHint') });
 registerServiceWorker({ bar: updateBar, button: $('updateBtn') });
 
+/* The ship may have been edited while this page waited in history or in another tab. */
+function applyEditedShip() {
+    if (readSavedShip() !== savedShip) location.reload();
+}
+
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) applyEditedShip();
+});
+
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
         input.releaseAll();
         game.setPaused(true);
         audio.suspend();
     } else {
+        if (game.state.phase !== 'playing') applyEditedShip(); // never mid-mission
         lastFrame = null;
         stepper.reset();
         audio.resume();
@@ -203,5 +216,5 @@ requestAnimationFrame(frame);
 
 // Handle for the automated tests; only on a local server and only on request.
 if (['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('debug')) {
-    window.ufoDebug = { game, renderer };
+    window.ufoDebug = { game, renderer, ship };
 }

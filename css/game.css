@@ -497,19 +497,17 @@ kbd {
   letter-spacing: 2px;
 }
 
+a.wide-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .apple-hint {
   font-size: 13px;
   line-height: 1.5;
   color: var(--soft);
-}
-
-.editor-link {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 12px;
-  color: var(--dim);
 }
 
 .sfooter {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0
+
+### Changed
+
+- The ship editor is now for players: each change is applied and saved in their browser, and the game flies that ship. Downloading and copying `plane-config.js` were removed.
+- The editor changes looks only and its labels were rewritten in plain language. The collision controls and overlay were removed: every ship uses the collision area in `plane-config.js`.
+- The service worker now asks the network first for pages, scripts and styles, so new releases show up without mixing old and new code; on a very slow connection it falls back to the saved copy.
+
+### Added
+
+- "Customize ship" button in the game menu, "play" buttons in the editor and a two-tap "restore original ship".
+
 ## 2.0.0
 
 ### Fixed

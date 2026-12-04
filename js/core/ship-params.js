@@ -1,7 +1,27 @@
 /*
- * Both directions between the editor controls and plane-config.js.
- * Pure functions, so the round trip is covered by unit tests.
+ * The player's ship. `plane-config.js` describes the default one; the editor
+ * works with a flat set of controls, and this module converts both ways and
+ * validates whatever was saved in the browser. Pure functions only.
+ *
+ * Players change looks only. The collision area has no control and is always
+ * the one in `plane-config.js`, so every ship plays the same.
  */
+
+export const NUMBER_LIMITS = {
+    noseH: [12, 42], shouldW: [4, 18], shouldY: [-12, 0],
+    tailW: [2, 12], tailD: [6, 22], tailN: [0, 6], glowBlur: [0, 30],
+    wingX: [14, 36], wingRY: [-4, 10], wingBY: [4, 16],
+    ckTopY: [-28, -10], ckW: [1, 8], ckBotY: [-8, 2], ckRimA: [0, 100], ckL1A: [0, 100], ckL2A: [0, 100],
+    spikeH: [2, 20], spikeW: [1, 14], spikeRot: [-90, 90], spikeAX: [-36, 36], spikeAY: [-20, 20], spikeGlow: [0, 50]
+};
+
+export const COLOR_PARAMS = ['colOff', 'colOn', 'colGlow', 'colCkGlass', 'colCkRim', 'colCkL1', 'colCkL2', 'colSpike', 'colSpikeGlow', 'colSpikeCore'];
+
+export const SPIKE_SHAPES = ['triangle', 'blade', 'claw', 'diamond', 'fan'];
+
+export const COLLISION_KEYS = ['BODY_RADIUS', 'BODY_HIT_CX', 'BODY_HIT_CY', 'SPIKE_R', 'SPIKE_L', 'KILL_RADIUS'];
+
+const FORMAT_VERSION = 1;
 
 const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',');
 
@@ -36,22 +56,18 @@ export function paramsFromConfig(c) {
         colSpike: c.SPIKE_COLOR, colSpikeGlow: c.SPIKE_GLOW_COLOR,
         spikeGlow: c.SPIKE_GLOW_BLUR, colSpikeCore: parseRgba(c.SPIKE_CORE_COLOR).hex,
         colOff: c.PLANE_COLOR_UNARMED, colOn: c.PLANE_COLOR_ARMED,
-        colGlow: c.PLANE_GLOW_COLOR, glowBlur: c.PLANE_GLOW_BLUR,
-        hitR: c.BODY_RADIUS, hitCX: c.BODY_HIT_CX, hitCY: c.BODY_HIT_CY,
-        spikeTX: c.SPIKE_R.x, spikeTY: c.SPIKE_R.y, killR: c.KILL_RADIUS
+        colGlow: c.PLANE_GLOW_COLOR, glowBlur: c.PLANE_GLOW_BLUR
     };
 }
 
-/** The globals plane-config.js declares, computed from the controls. */
-export function configFromParams(p) {
+/**
+ * A configuration in the shape of plane-config.js: looks computed from the
+ * controls, collision area copied from `base`.
+ */
+export function configFromParams(p, base) {
     const thrusterBase = p.wingBY + p.noseH * 0.1;
     return {
-        BODY_RADIUS: p.hitR,
-        BODY_HIT_CX: p.hitCX,
-        BODY_HIT_CY: p.hitCY,
-        SPIKE_R: { x: p.spikeTX, y: p.spikeTY },
-        SPIKE_L: { x: -p.spikeTX, y: p.spikeTY },
-        KILL_RADIUS: p.killR,
+        ...Object.fromEntries(COLLISION_KEYS.map((key) => [key, base[key]])),
         PLANE_POLYGON: [
             [0, -p.noseH], [p.shouldW, p.shouldY], [p.wingX, p.wingRY], [p.wingX, p.wingBY],
             [p.tailW, p.wingBY], [Math.round(p.tailW / 2), p.tailD], [0, p.tailD - p.tailN],
@@ -92,28 +108,37 @@ export function configFromParams(p) {
     };
 }
 
-const SECTIONS = [
-    ['HITBOX', ['BODY_RADIUS', 'BODY_HIT_CX', 'BODY_HIT_CY', 'SPIKE_R', 'SPIKE_L', 'KILL_RADIUS']],
-    ['CORPO', ['PLANE_POLYGON', 'PLANE_COLOR_UNARMED', 'PLANE_COLOR_ARMED', 'PLANE_GLOW_COLOR', 'PLANE_GLOW_BLUR']],
-    ['COCKPIT', ['COCKPIT_POLYGON', 'COCKPIT_GLASS_COLOR', 'COCKPIT_RIM_COLOR', 'COCKPIT_LINE_COLOR_1', 'COCKPIT_LINE_COLOR_2', 'COCKPIT_LINE_TOP_Y', 'COCKPIT_LINE_BOT_Y', 'COCKPIT_WING_Y', 'COCKPIT_WING_X']],
-    ['SPIKES', ['SPIKE_SHAPE', 'SPIKE_W', 'SPIKE_H', 'SPIKE_ROT', 'SPIKE_ANCHOR_X', 'SPIKE_ANCHOR_Y', 'SPIKE_COLOR', 'SPIKE_GLOW_COLOR', 'SPIKE_GLOW_BLUR', 'SPIKE_CORE_COLOR']],
-    ['THRUSTER (parâmetros do estilo original)', ['THRUSTER_CENTER_Y', 'THRUSTER_INNER_R1', 'THRUSTER_INNER_R2', 'THRUSTER_OUTER_R1', 'THRUSTER_OUTER_R2', 'THRUSTER_GLOW_COLOR', 'THRUSTER_GLOW_BLUR_BASE', 'THRUSTER_GLOW_BLUR_PULSE']]
-];
-
-function literal(name, value) {
-    if (Array.isArray(value)) return `[\n${value.map(([x, y]) => `  [${x},${y}]`).join(',\n')}\n]`;
-    if (typeof value === 'object') return `{ x: ${value.x}, y: ${value.y} }`;
-    if (typeof value === 'string') return `'${value}'`;
-    return name === 'SPIKE_ROT' ? value.toFixed(5) : String(value);
+/** Takes each valid value from `candidate`; anything else stays at its default. */
+export function sanitizeParams(candidate, defaults) {
+    const source = candidate && typeof candidate === 'object' ? candidate : {};
+    const result = { ...defaults };
+    for (const [key, [min, max]] of Object.entries(NUMBER_LIMITS)) {
+        if (Number.isFinite(source[key])) result[key] = Math.min(max, Math.max(min, Math.round(source[key])));
+    }
+    for (const key of COLOR_PARAMS) {
+        if (/^#[0-9a-f]{6}$/i.test(source[key])) result[key] = source[key].toLowerCase();
+    }
+    if (SPIKE_SHAPES.includes(source.spikeShape)) result.spikeShape = source.spikeShape;
+    return result;
 }
 
-/** The text of plane-config.js. */
-export function generateConfigFile(params) {
-    const config = configFromParams(params);
-    const lines = ['// plane-config.js — Plane Editor v5', '// Gerado automaticamente — não editar manualmente.'];
-    for (const [title, names] of SECTIONS) {
-        lines.push('', `// ── ${title} ──`);
-        for (const name of names) lines.push(`var ${name} = ${literal(name, config[name])};`);
+export const sameParams = (a, b) => Object.keys(b).every((key) => a[key] === b[key]);
+
+export const serializeShip = (params) => JSON.stringify({ version: FORMAT_VERSION, params });
+
+/** The player's saved controls, or null when there is nothing usable. */
+export function parseSavedShip(text, defaults) {
+    if (!text) return null;
+    try {
+        const saved = JSON.parse(text);
+        return saved?.version === FORMAT_VERSION ? sanitizeParams(saved.params, defaults) : null;
+    } catch {
+        return null;
     }
-    return `${lines.join('\n')}\n`;
+}
+
+/** What the game should fly: the saved ship if there is one, else the default. */
+export function resolveShipConfig(defaultConfig, savedText) {
+    const params = parseSavedShip(savedText, paramsFromConfig(defaultConfig));
+    return params ? configFromParams(params, defaultConfig) : defaultConfig;
 }

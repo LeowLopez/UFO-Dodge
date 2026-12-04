@@ -7,12 +7,12 @@
     content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#020a06">
-  <title>Plane Editor — UFO DODGE</title>
+  <title>Sua nave — UFO DODGE</title>
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/fonts.css">
-  <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/customize.css">
   <script src="plane-config.js"></script>
-  <script type="module" src="js/editor/editor.js"></script>
+  <script type="module" src="js/editor/customize.js"></script>
 </head>
 
 <body>
@@ -25,92 +25,76 @@
         <button type="button" id="zoomIn" aria-label="Aumentar zoom">+</button>
         <button type="button" id="centerBtn">CENTRAR</button>
       </div>
-      <p class="hint">arraste a nave · círculo verde: hitbox · laranja: spikes</p>
+      <p class="status" id="saveStatus" role="status">Cada ajuste é salvo neste aparelho.</p>
     </section>
 
     <section class="panel" aria-label="Controles">
       <header>
-        <h1>// PLANE EDITOR</h1>
-        <a href="index.html">← jogo</a>
+        <h1>// SUA NAVE</h1>
+        <a class="play" href="index.html">▶ JOGAR</a>
       </header>
 
       <details open>
         <summary>// CORPO</summary>
-        <label>Nose height <input data-param type="range" id="noseH" min="12" max="42" value="30"><output id="noseH_v"></output></label>
-        <label>Shoulder W <input data-param type="range" id="shouldW" min="4" max="18" value="8"><output id="shouldW_v"></output></label>
-        <label>Shoulder Y <input data-param type="range" id="shouldY" min="-12" max="0" value="-6"><output id="shouldY_v"></output></label>
-        <label>Tail width <input data-param type="range" id="tailW" min="2" max="12" value="6"><output id="tailW_v"></output></label>
-        <label>Tail depth <input data-param type="range" id="tailD" min="6" max="22" value="13"><output id="tailD_v"></output></label>
-        <label>Tail notch <input data-param type="range" id="tailN" min="0" max="6" value="2"><output id="tailN_v"></output></label>
-        <label>Cor desarmado <input data-param type="color" id="colOff" value="#007733"></label>
-        <label>Cor armado <input data-param type="color" id="colOn" value="#00cc66"></label>
-        <label>Glow (cor) <input data-param type="color" id="colGlow" value="#00ff88"></label>
-        <label>Glow (força) <input data-param type="range" id="glowBlur" min="0" max="30" value="12"><output id="glowBlur_v"></output></label>
+        <label>Altura do nariz <input data-param type="range" id="noseH"><output id="noseH_v"></output></label>
+        <label>Largura do ombro <input data-param type="range" id="shouldW"><output id="shouldW_v"></output></label>
+        <label>Altura do ombro <input data-param type="range" id="shouldY"><output id="shouldY_v"></output></label>
+        <label>Largura da cauda <input data-param type="range" id="tailW"><output id="tailW_v"></output></label>
+        <label>Tamanho da cauda <input data-param type="range" id="tailD"><output id="tailD_v"></output></label>
+        <label>Recorte da cauda <input data-param type="range" id="tailN"><output id="tailN_v"></output></label>
+        <label>Cor sem spikes <input data-param type="color" id="colOff"></label>
+        <label>Cor com spikes <input data-param type="color" id="colOn"></label>
+        <label>Cor do brilho <input data-param type="color" id="colGlow"></label>
+        <label>Força do brilho <input data-param type="range" id="glowBlur"><output id="glowBlur_v"></output></label>
       </details>
 
       <details>
         <summary>// ASAS</summary>
-        <label>Span (tip X) <input data-param type="range" id="wingX" min="14" max="36" value="22"><output id="wingX_v"></output></label>
-        <label>Root Y (topo) <input data-param type="range" id="wingRY" min="-4" max="10" value="4"><output id="wingRY_v"></output></label>
-        <label>Base Y (base) <input data-param type="range" id="wingBY" min="4" max="16" value="8"><output id="wingBY_v"></output></label>
+        <label>Envergadura <input data-param type="range" id="wingX"><output id="wingX_v"></output></label>
+        <label>Topo da asa <input data-param type="range" id="wingRY"><output id="wingRY_v"></output></label>
+        <label>Base da asa <input data-param type="range" id="wingBY"><output id="wingBY_v"></output></label>
       </details>
 
       <details>
-        <summary>// COCKPIT</summary>
-        <label>Top Y <input data-param type="range" id="ckTopY" min="-28" max="-10" value="-22"><output id="ckTopY_v"></output></label>
-        <label>Width <input data-param type="range" id="ckW" min="1" max="8" value="4"><output id="ckW_v"></output></label>
-        <label>Bot Y <input data-param type="range" id="ckBotY" min="-8" max="2" value="-5"><output id="ckBotY_v"></output></label>
-        <label>Vidro <input data-param type="color" id="colCkGlass" value="#00140c"></label>
-        <label>Borda <input data-param type="color" id="colCkRim" value="#00ff88"></label>
-        <label>Borda alpha % <input data-param type="range" id="ckRimA" min="0" max="100" value="45"><output id="ckRimA_v"></output></label>
-        <label>Linha V <input data-param type="color" id="colCkL1" value="#00ff88"></label>
-        <label>Linha V alpha % <input data-param type="range" id="ckL1A" min="0" max="100" value="20"><output id="ckL1A_v"></output></label>
-        <label>Linha H <input data-param type="color" id="colCkL2" value="#00ff88"></label>
-        <label>Linha H alpha % <input data-param type="range" id="ckL2A" min="0" max="100" value="30"><output id="ckL2A_v"></output></label>
+        <summary>// CABINE</summary>
+        <label>Topo <input data-param type="range" id="ckTopY"><output id="ckTopY_v"></output></label>
+        <label>Largura <input data-param type="range" id="ckW"><output id="ckW_v"></output></label>
+        <label>Base <input data-param type="range" id="ckBotY"><output id="ckBotY_v"></output></label>
+        <label>Cor do vidro <input data-param type="color" id="colCkGlass"></label>
+        <label>Cor da borda <input data-param type="color" id="colCkRim"></label>
+        <label>Opacidade da borda % <input data-param type="range" id="ckRimA"><output id="ckRimA_v"></output></label>
+        <label>Linha vertical <input data-param type="color" id="colCkL1"></label>
+        <label>Opacidade vertical % <input data-param type="range" id="ckL1A"><output id="ckL1A_v"></output></label>
+        <label>Linha horizontal <input data-param type="color" id="colCkL2"></label>
+        <label>Opacidade horizontal % <input data-param type="range" id="ckL2A"><output id="ckL2A_v"></output></label>
       </details>
 
-      <details open>
+      <details>
         <summary>// SPIKES</summary>
-        <label>Mostrar spikes <input type="checkbox" id="showSpikes" checked></label>
+        <label>Ver spikes na prévia <input type="checkbox" id="showSpikes" checked></label>
         <label>Forma
           <select data-param id="spikeShape">
-            <option value="triangle">Triangle</option>
-            <option value="blade">Blade (swept)</option>
-            <option value="claw">Claw (duplo)</option>
-            <option value="diamond">Diamond</option>
-            <option value="fan">Fan (3 pontas)</option>
+            <option value="triangle">Triângulo</option>
+            <option value="blade">Lâmina</option>
+            <option value="claw">Garra</option>
+            <option value="diamond">Diamante</option>
+            <option value="fan">Leque</option>
           </select>
         </label>
-        <label>Comprimento <input data-param type="range" id="spikeH" min="2" max="20" value="8"><output id="spikeH_v"></output></label>
-        <label>Largura <input data-param type="range" id="spikeW" min="1" max="14" value="5"><output id="spikeW_v"></output></label>
-        <label>Rotação ° <input data-param type="range" id="spikeRot" min="-90" max="90" value="-90"><output id="spikeRot_v"></output></label>
-        <label>Âncora X <input data-param type="range" id="spikeAX" min="-36" max="36" value="22"><output id="spikeAX_v"></output></label>
-        <label>Âncora Y <input data-param type="range" id="spikeAY" min="-20" max="20" value="9"><output id="spikeAY_v"></output></label>
-        <label>Cor <input data-param type="color" id="colSpike" value="#ffffff"></label>
-        <label>Glow (cor) <input data-param type="color" id="colSpikeGlow" value="#ffffff"></label>
-        <label>Glow (força) <input data-param type="range" id="spikeGlow" min="0" max="50" value="22"><output id="spikeGlow_v"></output></label>
-        <label>Core (cor) <input data-param type="color" id="colSpikeCore" value="#00ffa0"></label>
+        <label>Comprimento <input data-param type="range" id="spikeH"><output id="spikeH_v"></output></label>
+        <label>Largura <input data-param type="range" id="spikeW"><output id="spikeW_v"></output></label>
+        <label>Rotação ° <input data-param type="range" id="spikeRot"><output id="spikeRot_v"></output></label>
+        <label>Posição horizontal <input data-param type="range" id="spikeAX"><output id="spikeAX_v"></output></label>
+        <label>Posição vertical <input data-param type="range" id="spikeAY"><output id="spikeAY_v"></output></label>
+        <label>Cor <input data-param type="color" id="colSpike"></label>
+        <label>Cor do brilho <input data-param type="color" id="colSpikeGlow"></label>
+        <label>Força do brilho <input data-param type="range" id="spikeGlow"><output id="spikeGlow_v"></output></label>
+        <label>Cor do núcleo <input data-param type="color" id="colSpikeCore"></label>
       </details>
 
-      <details open>
-        <summary>// HITBOX</summary>
-        <p class="hint">Corpo: círculo de colisão (desarmado e armado). Spike: ponta de kill de cada spike.</p>
-        <label>Body radius <input data-param type="range" id="hitR" min="6" max="32" value="18"><output id="hitR_v"></output></label>
-        <label>Body center X <input data-param type="range" id="hitCX" min="-20" max="20" value="0"><output id="hitCX_v"></output></label>
-        <label>Body center Y <input data-param type="range" id="hitCY" min="-20" max="10" value="-2"><output id="hitCY_v"></output></label>
-        <label>Spike tip X <input data-param type="range" id="spikeTX" min="10" max="40" value="21"><output id="spikeTX_v"></output></label>
-        <label>Spike tip Y <input data-param type="range" id="spikeTY" min="-10" max="16" value="5"><output id="spikeTY_v"></output></label>
-        <label>Kill radius <input data-param type="range" id="killR" min="1" max="14" value="4"><output id="killR_v"></output></label>
-        <label>Mostrar hitbox <input type="checkbox" id="showHit" checked></label>
-      </details>
-
-      <div class="export">
-        <h2>// plane-config.js</h2>
-        <textarea id="codeOut" readonly aria-label="Conteúdo gerado de plane-config.js"></textarea>
-        <div class="buttons">
-          <button type="button" id="copyBtn">COPIAR</button>
-          <button type="button" id="dlBtn">DOWNLOAD .JS</button>
-        </div>
+      <div class="actions">
+        <a class="play wide" href="index.html">▶ JOGAR COM ESTA NAVE</a>
+        <button type="button" id="restoreBtn">RESTAURAR NAVE ORIGINAL</button>
       </div>
     </section>
   </main>
