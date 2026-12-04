@@ -87,13 +87,6 @@ button {
   font-size: 13px;
 }
 
-.hint {
-  font-size: 11px;
-  line-height: 1.5;
-  text-align: center;
-  color: var(--dim);
-}
-
 .panel {
   flex: 1;
   display: flex;
@@ -131,11 +124,6 @@ summary {
   font-size: 12px;
   letter-spacing: 3px;
   cursor: pointer;
-}
-
-details .hint {
-  padding: 8px 10px 0;
-  text-align: left;
 }
 
 label {

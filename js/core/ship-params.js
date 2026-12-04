@@ -2,6 +2,9 @@
  * The player's ship. `plane-config.js` describes the default one; the editor
  * works with a flat set of controls, and this module converts both ways and
  * validates whatever was saved in the browser. Pure functions only.
+ *
+ * Players change looks only. The collision area has no control and is always
+ * the one in `plane-config.js`, so every ship plays the same.
  */
 
 export const NUMBER_LIMITS = {
@@ -9,13 +12,14 @@ export const NUMBER_LIMITS = {
     tailW: [2, 12], tailD: [6, 22], tailN: [0, 6], glowBlur: [0, 30],
     wingX: [14, 36], wingRY: [-4, 10], wingBY: [4, 16],
     ckTopY: [-28, -10], ckW: [1, 8], ckBotY: [-8, 2], ckRimA: [0, 100], ckL1A: [0, 100], ckL2A: [0, 100],
-    spikeH: [2, 20], spikeW: [1, 14], spikeRot: [-90, 90], spikeAX: [-36, 36], spikeAY: [-20, 20], spikeGlow: [0, 50],
-    hitR: [6, 32], hitCX: [-20, 20], hitCY: [-20, 10], spikeTX: [10, 40], spikeTY: [-10, 16], killR: [1, 14]
+    spikeH: [2, 20], spikeW: [1, 14], spikeRot: [-90, 90], spikeAX: [-36, 36], spikeAY: [-20, 20], spikeGlow: [0, 50]
 };
 
 export const COLOR_PARAMS = ['colOff', 'colOn', 'colGlow', 'colCkGlass', 'colCkRim', 'colCkL1', 'colCkL2', 'colSpike', 'colSpikeGlow', 'colSpikeCore'];
 
 export const SPIKE_SHAPES = ['triangle', 'blade', 'claw', 'diamond', 'fan'];
+
+export const COLLISION_KEYS = ['BODY_RADIUS', 'BODY_HIT_CX', 'BODY_HIT_CY', 'SPIKE_R', 'SPIKE_L', 'KILL_RADIUS'];
 
 const FORMAT_VERSION = 1;
 
@@ -52,22 +56,18 @@ export function paramsFromConfig(c) {
         colSpike: c.SPIKE_COLOR, colSpikeGlow: c.SPIKE_GLOW_COLOR,
         spikeGlow: c.SPIKE_GLOW_BLUR, colSpikeCore: parseRgba(c.SPIKE_CORE_COLOR).hex,
         colOff: c.PLANE_COLOR_UNARMED, colOn: c.PLANE_COLOR_ARMED,
-        colGlow: c.PLANE_GLOW_COLOR, glowBlur: c.PLANE_GLOW_BLUR,
-        hitR: c.BODY_RADIUS, hitCX: c.BODY_HIT_CX, hitCY: c.BODY_HIT_CY,
-        spikeTX: c.SPIKE_R.x, spikeTY: c.SPIKE_R.y, killR: c.KILL_RADIUS
+        colGlow: c.PLANE_GLOW_COLOR, glowBlur: c.PLANE_GLOW_BLUR
     };
 }
 
-/** A configuration in the shape of plane-config.js, computed from the controls. */
-export function configFromParams(p) {
+/**
+ * A configuration in the shape of plane-config.js: looks computed from the
+ * controls, collision area copied from `base`.
+ */
+export function configFromParams(p, base) {
     const thrusterBase = p.wingBY + p.noseH * 0.1;
     return {
-        BODY_RADIUS: p.hitR,
-        BODY_HIT_CX: p.hitCX,
-        BODY_HIT_CY: p.hitCY,
-        SPIKE_R: { x: p.spikeTX, y: p.spikeTY },
-        SPIKE_L: { x: -p.spikeTX, y: p.spikeTY },
-        KILL_RADIUS: p.killR,
+        ...Object.fromEntries(COLLISION_KEYS.map((key) => [key, base[key]])),
         PLANE_POLYGON: [
             [0, -p.noseH], [p.shouldW, p.shouldY], [p.wingX, p.wingRY], [p.wingX, p.wingBY],
             [p.tailW, p.wingBY], [Math.round(p.tailW / 2), p.tailD], [0, p.tailD - p.tailN],
@@ -140,5 +140,5 @@ export function parseSavedShip(text, defaults) {
 /** What the game should fly: the saved ship if there is one, else the default. */
 export function resolveShipConfig(defaultConfig, savedText) {
     const params = parseSavedShip(savedText, paramsFromConfig(defaultConfig));
-    return params ? configFromParams(params) : defaultConfig;
+    return params ? configFromParams(params, defaultConfig) : defaultConfig;
 }

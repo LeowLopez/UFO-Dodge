@@ -53,7 +53,7 @@ _headers                 security headers for Netlify / Cloudflare Pages
 
 Players open **Customize ship** in the game menu. Every change is applied and saved at once in their own browser; there is nothing to download. **Restore original ship** brings back the default.
 
-The editor also exposes the collision areas, so a customised ship can be easier to fly than the default. Best scores are local to each browser and are not separated by ship.
+Only looks can be changed. The collision area is always the one in `plane-config.js`, so every ship plays the same, even if its drawing is wider or narrower than that area.
 
 To change the default ship, edit `plane-config.js`. Players who never customised theirs get the new one; saved ships are kept.
 
@@ -92,6 +92,6 @@ No license file has been chosen yet. Until one is added, all rights are reserved
 
 - **Toque** à esquerda ou à direita para um passo curto, **segure** para continuar andando ou **arraste** o dedo para a nave acompanhar.
 - O botão 💣 usa a bomba e pode ser arrastado para onde for mais confortável.
-- Em **Customize ship**, cada pessoa monta a própria nave: o ajuste é aplicado e salvo no navegador dela, sem nada para baixar.
+- Em **Customize ship**, cada pessoa muda o visual da própria nave: o ajuste é aplicado e salvo no navegador dela, sem nada para baixar. A área de colisão é igual para todos.
 - O jogo pausa sozinho ao sair do app e mantém a tela acesa durante a partida (onde o navegador permitir).
 - Para rodar localmente: `python3 -m http.server 8080` e abra `http://localhost:8080`.

@@ -259,6 +259,7 @@ await check('editor: opens with the current ship and works on a phone', PHONE, a
     assert.equal(await page.inputValue('#spikeH'), '8');
     assert.equal(await savedShip(page), null, 'opening the editor saves nothing');
     assert.equal(await page.locator('textarea, [download], #dlBtn, #copyBtn').count(), 0, 'nothing to download');
+    assert.equal(await page.locator('#showHit, #hitR, #hitCX, #hitCY, #spikeTX, #spikeTY, #killR').count(), 0, 'no collision controls');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (shots) await page.screenshot({ path: `${shots}/editor.png` });
 }, 'plane_editor.html');
@@ -293,6 +294,21 @@ await check('editor: changes are saved, flown in the game and can be restored', 
     ship = await shipInGame(page);
     assert.equal(ship.body[0][1], -30);
 }, 'plane_editor.html');
+
+await check('saved data cannot change the collision area', PHONE, async ({ page }) => {
+    const hitbox = () => page.evaluate(() => {
+        const { bodyRadius, hitCX, hitCY, spikeL, spikeR, killRadius } = window.ufoDebug.ship;
+        return { bodyRadius, hitCX, hitCY, spikeL, spikeR, killRadius };
+    });
+    await page.waitForFunction(() => window.ufoDebug);
+    const original = await hitbox();
+    await page.evaluate(() => localStorage.setItem('ufoDodgeShip',
+        JSON.stringify({ version: 1, params: { noseH: 42, hitR: 6, killR: 14, spikeTX: 40 } })));
+    await page.reload();
+    await page.waitForFunction(() => window.ufoDebug);
+    assert.equal((await shipInGame(page)).body[0][1], -42, 'the look did change');
+    assert.deepEqual(await hitbox(), original);
+});
 
 await check('a damaged saved ship falls back to the default', PHONE, async ({ page }) => {
     await page.evaluate(() => localStorage.setItem('ufoDodgeShip', '{broken'));
